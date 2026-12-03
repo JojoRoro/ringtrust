@@ -1,0 +1,30 @@
+services:
+  ringtrust:
+    build: .
+    image: ringtrust:poc
+    container_name: ringtrust
+    # Loopback only. Exposing beyond 127.0.0.1 requires TLS (RT_TLS_CERT / RT_TLS_KEY).
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      RT_ORIGIN: "http://localhost:8080"
+      RT_ALLOWED_HOSTS: "localhost:8080,127.0.0.1:8080"
+      RT_SEED: "1"
+      RT_INSECURE_HTTP: "1"   # loopback-only publication above; remove when enabling TLS
+      # RT_TLS_CERT: /run/secrets/tls.crt
+      # RT_TLS_KEY: /run/secrets/tls.key
+    volumes:
+      - ringtrust-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 768m
+    cpus: 2
+    restart: unless-stopped
+
+volumes:
+  ringtrust-data:

@@ -1,0 +1,6 @@
+{
+  "buildx.build.ref": "default/default/amtiurlexvquw6h1s1xaw6rd7",
+  "containerimage.config.digest": "sha256:d242e87165ffdc2f8bbabce3b704d2125e68bc3aa4d4e61b49ce06bc718188cd",
+  "containerimage.digest": "sha256:d242e87165ffdc2f8bbabce3b704d2125e68bc3aa4d4e61b49ce06bc718188cd",
+  "image.name": "docker.io/library/ringtrust:poc"
+}

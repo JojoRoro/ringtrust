@@ -1,0 +1,8 @@
+{
+ "source": "computed independently with Python hashlib.blake2b (CPython 3.13.5), Ed25519 public key from RFC 8032 test 1, ML-DSA-65 public key from ACVP keyGen tcId 26",
+ "h32_abc": "bddd813c634239723171ef3fee98579b94964e3bb1cb3e427262c8c068d52319",
+ "h48_abc": "6f56a82c8e7ef526dfe182eb5212f7db9df1317e57815dbda46083fc30f54ee6c66ba83be64b302d7cba6ce15bb556f4",
+ "next_root_commitment": "4ba2547b6860b3f4069e7c31dc654d8f63b81f3b9d58d5a641d3835cdc480577b11e99b2f4a4732700b97821ef58c6cb",
+ "device_key_id": "6f26b451a92ce6e4c99c82d921c7600560c8067017d4f2c71ea91cb228f41f80b7128871e685e4a6fe9cade5d3c7b233",
+ "body_digest_name_Ana": "adb23c847aaaa65db3080c5a70edc9e26aa19cb39d88adb67a65a9ce0a6ec4e3f131f3c56974a5778bbf69d03c97eb56"
+}
