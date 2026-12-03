@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:pages": "node scripts/build.mjs --static",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "start": "node dist/server.mjs"

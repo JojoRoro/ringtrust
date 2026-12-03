@@ -13,6 +13,7 @@ import { decodePacket, descriptorValue, nextRootCommitment, recordId } from '../
 import { H32, randomBytes } from '../core/crypto.ts';
 import { TOWN_GEO } from '../core/fixtures.ts';
 import * as idb from './idb.ts';
+import { createBrowserRelay, wipeBrowserRelay } from './local-relay.ts';
 import {
   MAX_KEL_CONTEXT_BYTES,
   assertDurableHeadConsistent,
@@ -28,9 +29,12 @@ import {
   validateLocalWriteOnClone,
   verifyImportedKelPacket,
   type ClockReconciliation,
+  type FetchLike,
 } from './client-core.ts';
 
 declare const __WORKER_URL__: string;
+declare const __STATIC_RELAY__: boolean;
+let apiFetch: FetchLike = (u, i) => fetch(u, i);
 const MAX_VAULT_FILE = 4096;
 const MAX_PACKET_FILE = 262144;
 
@@ -93,7 +97,7 @@ const S = {
 let rpcId = 0;
 const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
 function startWorker() {
-  S.worker = new Worker(__WORKER_URL__, { type: 'module' });
+  S.worker = new Worker(new URL(__WORKER_URL__, import.meta.url), { type: 'module' });
   S.worker.onmessage = (ev) => {
     const p = pending.get(ev.data.id);
     if (!p) return;
@@ -240,6 +244,7 @@ async function sync(): Promise<boolean> {
     durableIds: S.durableIds,
     refillScanOffset: S.refillScanOffset,
     now,
+    fetcher: apiFetch,
   };
   const out = await syncWithRelay(syncState);
   S.refillScanOffset = syncState.refillScanOffset;
@@ -261,7 +266,7 @@ async function sync(): Promise<boolean> {
 }
 
 async function flushOutbox(): Promise<void> {
-  await flushOutboxEntries(idb.idbStorage, S.store, now, undefined, { onPending: () => sync() });
+  await flushOutboxEntries(idb.idbStorage, S.store, now, apiFetch, { onPending: () => sync() });
 }
 
 async function loadLocals(): Promise<void> {
@@ -1336,7 +1341,7 @@ function render() {
   }
   if (!S.unlocked) {
     app.append(h('div', { class: 'form' }, h('h2', {}, 'Unlock'), h('p', { class: 'muted' }, idText(fromHex(S.me.id))), h('label', {}, 'Device passphrase ', h('input', { id: 'up', type: 'password', onkeydown: (e: KeyboardEvent) => e.key === 'Enter' && unlock() })), h('button', { onclick: unlock }, 'Unlock'),
-      h('button', { class: 'small', onclick: async () => { if (confirm('Delete all local data, including this device key? Your identity survives only if you keep the root vault files.')) { await idb.wipeAll(); location.reload(); } } }, 'Reset this browser')));
+      h('button', { class: 'small', onclick: async () => { if (confirm('Delete all local data, including this device key? Your identity survives only if you keep the root vault files.')) { await idb.wipeAll(); if (__STATIC_RELAY__) await wipeBrowserRelay(); location.reload(); } } }, 'Reset this browser')));
     app.append(offlineKelSignerBox());
     return;
   }
@@ -1359,9 +1364,17 @@ function render() {
 (async () => {
   render();
   if (!isSecureContext) return;
+  if (__STATIC_RELAY__) {
+    S.busy = 'Initializing local demo relay (seeding simulated town on first visit)…';
+    render();
+    await new Promise((r) => setTimeout(r, 0));
+    const relay = await createBrowserRelay();
+    apiFetch = relay.fetcher;
+    S.busy = '';
+  }
   try {
-    S.status = await (await fetch('/api/status', { credentials: 'omit' })).json();
-    fixtures = ((await (await fetch('/api/fixtures', { credentials: 'omit' })).json()) as { directory: typeof fixtures }).directory ?? [];
+    S.status = await (await apiFetch('/api/status', { credentials: 'omit' })).json();
+    fixtures = ((await (await apiFetch('/api/fixtures', { credentials: 'omit' })).json()) as { directory: typeof fixtures }).directory ?? [];
   } catch {
     /* offline */
   }
